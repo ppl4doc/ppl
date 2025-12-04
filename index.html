@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pay with PayPal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon: flat PayPal mark -->
+  <link rel="icon" type="image/svg+xml"
+        href="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-mark-color.svg">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top left, #1d4ed8 0, #020617 45%, #000 100%);
+      color: #0f172a;
+    }
+
+    /* Intro overlay */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #020617, #020617 60%, #000 100%);
+      z-index: 999;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    .intro-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .intro-inner {
+      text-align: center;
+      color: #e5e7eb;
+      padding: 24px 32px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .intro-icon {
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+      animation: floatIcon 2.2s ease-in-out infinite;
+    }
+
+    .intro-title {
+      font-size: 1.1rem;
+      font-weight: 650;
+      margin-bottom: 4px;
+    }
+
+    .intro-sub {
+      font-size: 0.86rem;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+
+    .intro-dots {
+      display: inline-flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .intro-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #60a5fa;
+      animation: bounceDot 1.2s infinite ease-in-out;
+    }
+
+    .intro-dots span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .intro-dots span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    }
+
+    @keyframes bounceDot {
+      0%, 100% { transform: translateY(0); opacity: 0.6; }
+      50%      { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* Main shell */
+    .shell {
+      width: 100%;
+      max-width: 880px;
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2.5fr);
+      gap: 20px;
+      background: rgba(15, 23, 42, 0.98);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s;
+    }
+
+    .shell.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .shell {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+    }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 20px 22px 20px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+    }
+
+    .panel.dark {
+      background: radial-gradient(circle at top, #020617, #020617 55%, #020617 100%);
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Animated moving light on summary panel */
+    .panel.dark::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(37, 99, 235, 0.35), transparent 55%),
+        radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.3), transparent 55%);
+      opacity: 0.42;
+      pointer-events: none;
+      animation: movePanelLight 16s linear infinite;
+    }
+
+    @keyframes movePanelLight {
+      0%   { transform: translate3d(0, 0, 0); }
+      50%  { transform: translate3d(-6%, 4%, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .title-block h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.01em;
+    }
+
+    .title-block p {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    /* CHECKOUT BADGE + animation */
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.76rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.65);
+      position: relative;
+      overflow: hidden;
+      animation: floatBadge 4s ease-in-out infinite;
+    }
+
+    .logo-badge img {
+      height: 18px;
+      width: auto;
+      display: block;
+    }
+
+    .logo-badge::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 45%,
+        rgba(255, 255, 255, 0.25) 50%,
+        rgba(255, 255, 255, 0.12) 55%,
+        transparent 100%);
+      transform: translateX(-120%);
+      animation: badgeShine 5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-3px); }
+    }
+
+    @keyframes badgeShine {
+      0%   { transform: translateX(-120%); opacity: 0; }
+      10%  { opacity: 1; }
+      40%  { transform: translateX(120%); opacity: 0; }
+      100% { transform: translateX(120%); opacity: 0; }
+    }
+
+    .fields {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .field small {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row > * {
+      flex: 1;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 0.94rem;
+      outline: none;
+      background: #f9fafb;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, transform 0.08s ease;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      background: #ffffff;
+    }
+
+    .field input:hover,
+    .field select:hover {
+      transform: translateY(-0.5px);
+    }
+
+    .currency-chip {
+      font-size: 0.78rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+      color: #4b5563;
+      background: #f9fafb;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .currency-chip.pulse {
+      animation: pulseChip 0.4s ease;
+    }
+
+    @keyframes pulseChip {
+      0%   { transform: scale(1); box-shadow: 0 0 0 rgba(37, 99, 235, 0); }
+      50%  { transform: scale(1.05); box-shadow: 0 0 10px rgba(37, 99, 235, 0.3); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    /* Animated gradient button */
+    .pay-btn {
+      margin-top: 14px;
+      margin-bottom: 18px;  /* more space so shadow never hides text */
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 0.98rem;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8, #0f5bdd);
+      background-size: 200% 200%;
+      color: #ffffff;
+      box-shadow: 0 5px 14px rgba(37, 99, 235, 0.38); /* reduced shadow */
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+      animation: gradientShift 6s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .pay-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.5);
+      opacity: 0.97;
+    }
+
+    .pay-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.45);
+      opacity: 0.96;
+    }
+
+    /* Button content animations */
+    .btn-icon {
+      font-size: 1.05rem;
+      display: inline-block;
+      animation: cardIconBounce 4s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes cardIconBounce {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-2px); }
+    }
+
+    .btn-text {
+      display: inline-block;
+      position: relative;
+      animation: payTextGlow 5s ease-in-out infinite;
+    }
+
+    @keyframes payTextGlow {
+      0%, 100% {
+        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+        letter-spacing: 0.01em;
+      }
+      50% {
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+        letter-spacing: 0.04em;
+      }
+    }
+
+    .pay-lock {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pay-lock span {
+      font-size: 1rem;
+    }
+
+    .error-message {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #b91c1c;
+      display: none;
+    }
+
+    .card-footnote {
+      font-size: 0.72rem;
+      color: #9ca3af;
+      margin-top: 10px;
+      line-height: 1.3;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Summary panel */
+    .summary-title {
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-title span.icon {
+      font-size: 1rem;
+      display: inline-block;
+      animation: tiltReceipt 7s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes tiltReceipt {
+      0%, 100% { transform: rotate(0deg); }
+      50%      { transform: rotate(-4deg); }
+    }
+
+    .summary-card {
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      padding: 12px 13px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .summary-card.pulse {
+      animation: pulseCard 0.5s ease;
+    }
+
+    @keyframes pulseCard {
+      0%   { transform: scale(1); box-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+      50%  { transform: scale(1.02); box-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+      color: #e5e7eb;
+      gap: 12px;
+    }
+
+    .summary-line span.label {
+      color: #9ca3af;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .summary-line span.value {
+      font-weight: 500;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .summary-line.amount {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.5);
+    }
+
+    .summary-line.amount span.value {
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.93);
+      color: #cbd5f5;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill span.icon {
+      font-size: 0.9rem;
+      display: inline-block;
+      animation: glowIcon 4.5s ease-in-out infinite;
+    }
+
+    .pill:nth-child(2) span.icon {
+      animation-delay: 1s;
+    }
+
+    .pill:nth-child(3) span.icon {
+      animation-delay: 2s;
+    }
+
+    @keyframes glowIcon {
+      0%, 100% { transform: scale(1); text-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+      50%      { transform: scale(1.12); text-shadow: 0 0 12px rgba(56, 189, 248, 0.9); }
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.74rem;
+      color: #9ca3af;
+    }
+
+    .trust {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .trust span.icon {
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Intro animation -->
+  <div id="intro-overlay" class="intro-overlay">
+    <div class="intro-inner">
+      <div class="intro-icon">🛒</div>
+      <div class="intro-title">Secure PayPal Checkout</div>
+      <div class="intro-sub">Setting things up for you…</div>
+      <div class="intro-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- LEFT: FORM -->
+    <div class="panel">
+      <div class="header">
+        <div class="title-block">
+          <h1>Pay with PayPal</h1>
+          <p>Send a quick one-time payment safely and easily.</p>
+        </div>
+        <div class="logo-badge">
+          <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-mark-color.svg" alt="PayPal">
+          <span>Checkout</span>
+        </div>
+      </div>
+
+      <!-- PayPal form -->
+      <form
+        target="paypal"
+        action="https://www.paypal.com/cgi-bin/webscr"
+        method="post"
+        onsubmit="return preparePayment();"
+      >
+        <div class="fields">
+          <!-- Email -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="userEmail">Receiver PayPal email</label>
+            </div>
+            <input
+              type="email"
+              id="userEmail"
+              placeholder="email@example.com"
+              required
+            >
+            <small>This is the PayPal account that will receive the money.</small>
+          </div>
+
+          <!-- Item -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="itemName">Item / service name</label>
+            </div>
+            <input
+              type="text"
+              id="itemName"
+              placeholder="e.g. Premium Logo Design"
+              required
+            >
+          </div>
+
+          <!-- Amount + Currency -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="amount">Amount</label>
+              <span class="currency-chip" id="currencyChip">USD · $</span>
+            </div>
+
+            <div class="input-row">
+              <input
+                type="number"
+                id="amount"
+                placeholder="e.g. 29.99"
+                step="0.01"
+                min="0"
+                required
+              >
+
+              <select id="currency" required>
+                <option value="USD" selected>USD – US Dollar</option>
+                <option value="EUR">EUR – Euro</option>
+                <option value="GBP">GBP – British Pound</option>
+                <option value="CAD">CAD – Canadian Dollar</option>
+                <option value="AUD">AUD – Australian Dollar</option>
+                <option value="CHF">CHF – Swiss Franc</option>
+              </select>
+            </div>
+            <small>Choose the currency that matches your agreement with the buyer.</small>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-message"></div>
+
+        <button type="submit" class="pay-btn">
+          <span class="btn-icon">💳</span>
+          <span class="btn-text">Pay securely with PayPal</span>
+        </button>
+
+        <div class="pay-lock">
+          <span>🔒</span>
+          <span>Card details are handled by PayPal. No information is stored on this page.</span>
+        </div>
+
+        <!-- HIDDEN PAYPAL FIELDS -->
+        <input type="hidden" name="cmd" value="_cart">
+        <input type="hidden" id="businessField" name="business" value="">
+        <input type="hidden" name="lc" value="en">
+        <input type="hidden" id="itemNameField" name="item_name" value="">
+        <input type="hidden" id="amountField" name="amount" value="">
+        <input type="hidden" id="currencyField" name="currency_code" value="USD">
+        <input type="hidden" name="button_subtype" value="products">
+        <input type="hidden" name="no_note" value="0">
+        <input type="hidden" name="add" value="1">
+        <input type="hidden" name="bn" value="PP-ShopCartBF:PgCEZwk.png:NonHostedGuest">
+
+        <!-- tracking pixel (optional, original code) -->
+        <img
+          alt=""
+          border="0"
+          src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif"
+          width="1"
+          height="1"
+          style="display:none;"
+        >
+      </form>
+
+      <p class="card-footnote">
+        Note: This simple form is for direct payments only. Make sure the email, amount and currency are correct before you continue.
+      </p>
+    </div>
+
+    <!-- RIGHT: SUMMARY / INFO -->
+    <div class="panel dark">
+      <div class="panel-inner">
+        <div class="summary-title">
+          <span class="icon">🧾</span>
+          <span>Payment summary</span>
+        </div>
+
+        <div class="summary-card" id="summaryCard">
+          <div class="summary-line">
+            <span class="label">To</span>
+            <span class="value" id="summaryEmail">—</span>
+          </div>
+          <div class="summary-line">
+            <span class="label">For</span>
+            <span class="value" id="summaryItem">—</span>
+          </div>
+          <div class="summary-line amount">
+            <span class="label">Amount</span>
+            <span class="value" id="summaryAmount">0.00 USD</span>
+          </div>
+        </div>
+
+        <div class="pill-row">
+          <div class="pill">
+            <span class="icon">✅</span>
+            <span>No account data stored here</span>
+          </div>
+          <div class="pill">
+            <span class="icon">🌍</span>
+            <span>Multiple currencies supported</span>
+          </div>
+          <div class="pill">
+            <span class="icon">⚡</span>
+            <span>Instant redirect to PayPal</span>
+          </div>
+        </div>
+
+        <div class="badge-row">
+          <div class="trust">
+            <span class="icon">🛡️</span>
+            <span>Protected by PayPal security &amp; encryption.</span>
+          </div>
+          <span>✨ Simple checkout experience</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const currencySymbols = {
+      USD: "$",
+      EUR: "€",
+      GBP: "£",
+      CAD: "$",
+      AUD: "$",
+      CHF: "CHF"
+    };
+
+    function pulseSummaryCard() {
+      const card = document.getElementById("summaryCard");
+      card.classList.remove("pulse");
+      void card.offsetWidth; // restart animation
+      card.classList.add("pulse");
+    }
+
+    function pulseCurrencyChip() {
+      const chip = document.getElementById("currencyChip");
+      chip.classList.remove("pulse");
+      void chip.offsetWidth;
+      chip.classList.add("pulse");
+    }
+
+    function updateCurrencyUI() {
+      const currencySelect = document.getElementById("currency");
+      const chip = document.getElementById("currencyChip");
+      const currency = currencySelect.value;
+      const symbol = currencySymbols[currency] || "";
+      chip.textContent = currency + " · " + symbol;
+      pulseCurrencyChip();
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const email = document.getElementById("userEmail").value.trim();
+      const item = document.getElementById("itemName").value.trim();
+      const amount = document.getElementById("amount").value.trim();
+      const currency = document.getElementById("currency").value;
+
+      const emailEl = document.getElementById("summaryEmail");
+      const itemEl = document.getElementById("summaryItem");
+      const amountEl = document.getElementById("summaryAmount");
+
+      emailEl.textContent = email || "—";
+      itemEl.textContent = item || "—";
+
+      let num = parseFloat((amount || "0").replace(",", "."));
+      if (isNaN(num) || num < 0) {
+        num = 0;
+      }
+
+      const symbol = currencySymbols[currency] || "";
+      const display = (symbol ? symbol + " " : "") + num.toFixed(2) + " " + currency;
+      amountEl.textContent = display;
+
+      pulseSummaryCard();
+    }
+
+    function preparePayment() {
+      const emailInput  = document.getElementById("userEmail");
+      const itemInput   = document.getElementById("itemName");
+      const amountInput = document.getElementById("amount");
+      const currencySel = document.getElementById("currency");
+      const errorBox    = document.getElementById("errorBox");
+
+      const email    = emailInput.value.trim();
+      const item     = itemInput.value.trim();
+      const amount   = amountInput.value.trim();
+      const currency = currencySel.value;
+
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+
+      if (!email || !item || !amount) {
+        errorBox.textContent = "Please fill in email, item and amount.";
+        errorBox.style.display = "block";
+        return false;
+      }
+
+      let amountNumber = parseFloat(amount.replace(",", "."));
+      if (isNaN(amountNumber) || amountNumber <= 0) {
+        errorBox.textContent = "Please enter a valid positive amount.";
+        errorBox.style.display = "block";
+        return false;
+      }
+
+      document.getElementById("businessField").value = email;
+      document.getElementById("itemNameField").value = item;
+      document.getElementById("amountField").value   = amountNumber.toFixed(2);
+      document.getElementById("currencyField").value = currency;
+
+      updateSummary();
+      return true;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const inputs = ["userEmail", "itemName", "amount"];
+      inputs.forEach(id => {
+        document.getElementById(id).addEventListener("input", updateSummary);
+      });
+      document.getElementById("currency").addEventListener("change", updateCurrencyUI);
+
+      const overlay = document.getElementById("intro-overlay");
+      const shell   = document.querySelector(".shell");
+
+      setTimeout(() => {
+        overlay.classList.add("hide");
+        shell.classList.add("visible");
+      }, 1200);
+
+      updateCurrencyUI();
+    });
+  </script>
+
+</body>
+</html>
